@@ -281,6 +281,7 @@ function show(k, instant) {
   labels.classList.toggle('on', k.startsWith('case-') || k === 'team');
   if (k.startsWith('case-')) drawLabels(k.slice(5)); else if (k === 'team') roleLabels();
   liveAge = 0; target.live && target.live.move(time, rot[0]);
+  if (calm.matches && !first) stage.animate([{ opacity: 0 }, { opacity: 1 }], 200);
   if (instant || calm.matches) { P.set(target.p); C.set(target.c); V.fill(0); Object.assign(cam, { w: 0 }, pick(poseOf(k))); return; }
   if (first) { // dots fly in from all around and settle into the portrait
     for (let i = 0; i < N; i++) { const a = R() * TAU, r = 1.4 + R() * 2.2, j = i * 3; P[j] = Math.cos(a) * r; P[j + 1] = (R() - .5) * 3.4; P[j + 2] = Math.sin(a) * r; C[j] = 0; C[j + 1] = target.c[j + 1]; C[j + 2] = target.c[j + 2]; }
@@ -290,13 +291,13 @@ function show(k, instant) {
 const pick = q => ({ x: q.x, y: q.y, s: q.s, ry: q.ry, rx: q.rx, w: q.wave || 0, a: q.a || 0 });
 
 function shatter(cx, cy) { // cx, cy in -1..1 screen space
-  if (!target) return;
+  if (!target || calm.matches) return;
   const asp = W / H, ox = (cx - cam.x) * asp / cam.s, oy = (cy - cam.y) / cam.s + cam.a;
   for (let i = 0; i < N * 3; i += 3) {
     const dx = P[i] - ox, dy = P[i + 1] - oy, d = Math.hypot(dx, dy) + .05, f = (1.1 + 3.6 * R()) * Math.exp(-d * .75), a = R() * TAU, u = R() * 2 - 1, q = Math.sqrt(1 - u * u), g = .5 + 1.1 * R();
     V[i] += dx / d * f + q * Math.cos(a) * g; V[i + 1] += dy / d * f + u * g; V[i + 2] += (R() * 2.6 - .6) * f + q * Math.sin(a) * g;
   }
-  loose = calm.matches ? 0 : 1.25; awake = true;
+  loose = 1.25; awake = true;
 }
 
 function step(dt) {
@@ -335,7 +336,7 @@ function view(dt) {
   return [cam.ry + spin + drag.x + (ptr.sx + idle) * q.sway, cam.rx + ptr.sy * q.sway * .35];
 }
 let touch = matchMedia('(hover:none)').matches, rot = [0, 0];
-const drag = { x: 0, on: false, hold: 0, max: .6, far: 0, px: 0 }; // a finger turns the figure
+const drag = { x: 0, on: false, hold: 0, max: .6, far: 0, px: 0, id: 0, raw: 0 }; // a finger turns the figure
 function draw() {
   const [a, b] = rot;
   gl.clear(gl.COLOR_BUFFER_BIT);
@@ -348,11 +349,12 @@ const project = (x, y, z) => {
   let X = x * ca + z * sa, Z = z * ca - x * sa, Y = y * cb - Z * sb; Z = (y * sb + Z * cb) * cam.s;
   const s = 4.6 / (4.6 - Z); return [(X * cam.s * s / (W / H) + cam.x + 1) / 2 * W, (1 - (Y * cam.s * s + cam.y)) / 2 * H];
 };
+let counted = false;
 function drawLabels(id) {
   get('case-' + id); const b = BARS[id];
   labels.replaceChildren(...b.v.map((v, j) => { if (!v) return null; const e = document.createElement('span'); e.textContent = v[1]; e.at = [SLOT[j], b.top[j] + .06, 0, 1]; if (j % 2) e.className = 'rev'; return e; }).filter(Boolean),
     ...b.caps.map((t, j) => { const e = document.createElement('span'); e.className = 'cap'; e.textContent = t; e.at = [(SLOT[j * 2] + SLOT[j * 2 + 1]) / 2, FLOOR - .1, .2, 0]; if (!b.v[0]) e.at[0] = SLOT[j * 2 + 1]; return e; }));
-  $('#unit').textContent = b.unit; if (running) for (const e of labels.children) if (e.at[3]) count(e, 1500);
+  $('#unit').textContent = b.unit; if (running && !counted) { counted = true; for (const e of labels.children) if (e.at[3]) count(e, 600); }
 }
 function roleLabels() {
   const tag = (t, c, at) => { const e = document.createElement('span'); e.textContent = t; e.className = c; e.at = [...at, 0]; return e; };
@@ -393,16 +395,20 @@ function size() {
 
 /* ---------- page ---------- */
 const sections = $$('main>section'), links = $$('.rail a'), stops = links.map(a => $(a.hash)), fillBar = $('.rail i');
+let at = 0;
 function sync() {
   const y = scrollY, mid = y + innerHeight * (narrow.matches ? .45 : .5);
   let cur = sections[0]; for (const s of sections) if (s.offsetTop <= mid) cur = s;
-  let i = 0; stops.forEach((s, n) => { if (s.offsetTop <= mid) i = n; });
+  let i = 0; stops.forEach((s, n) => { if (s.offsetTop <= mid) i = n; }); at = i;
   const from = stops[i].offsetTop, to = stops[i + 1] ? stops[i + 1].offsetTop : 0, f = to ? clamp((y - from) / (to - from), 0, 1) : 0;
   fillBar.style.setProperty('--p', (i + f) / 5);
   links.forEach((a, n) => { a.classList.toggle('past', n < i); n === i ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'); });
   if (!gl || root.classList.contains('std')) return;
   const k = cur.dataset.scene; show(k === 'case' ? 'case-' + caseId : cur.id === 'strengths' ? tab : k);
 }
+
+// next screen: smooth. Further away: jump, or every figure on the way would rebuild itself
+$$('a[href^="#"]:not(#view)').forEach(a => a.addEventListener('click', () => { const n = stops.indexOf($(a.hash)); if (n < 0 || Math.abs(n - at) < 2) return; root.style.scrollBehavior = 'auto'; setTimeout(() => root.style.scrollBehavior = '', 80); }));
 
 const tabs = $$('[role=tab]');
 function pickTab(b, focus) {
@@ -413,7 +419,7 @@ tabs.forEach((b, i) => { b.onclick = () => pickTab(b); b.onkeydown = e => { cons
 
 const rows = $$('[data-case]');
 function pickCase(id) { caseId = id; rows.forEach(r => r.classList.toggle('on', r.dataset.case === id)); sync(); }
-const openCase = id => { pickCase(id); const d = $('#case-' + id); d.showModal(); d.scrollTop = 0; run(false); figure($('canvas.fig', d), d); d.classList.remove('live'); void d.offsetWidth; d.classList.add('live'); $$('[data-n]', d).forEach(e => count(e, 1400)); };
+const openCase = id => { pickCase(id); const d = $('#case-' + id); d.showModal(); d.scrollTop = 0; run(false); figure($('canvas.fig', d), d); d.classList.remove('live'); void d.offsetWidth; d.classList.add('live'); };
 /* icons and the turning figure at the top of a case, both from ART */
 const plainArt = (cv, name) => { const g = cv.getContext('2d'); g.setTransform(cv.width / 800, 0, 0, cv.height / 800, 0, 0); g.clearRect(0, 0, 800, 800); g.fillStyle = g.strokeStyle = '#f0efeb'; g.lineJoin = g.lineCap = 'round'; ART[name](g, '#95d645'); };
 $$('canvas.ico').forEach(c => plainArt(c, c.dataset.art));
@@ -421,8 +427,10 @@ const figs = {};
 function figure(cv, d) {
   const n = 7000, name = cv.dataset.art, f = figs[name] ||= drawn(ART[name], { depth: .13, count: n, scale: 1.95 }), k = Math.min(devicePixelRatio || 1, 2), w = cv.width = cv.clientWidth * k, h = cv.height = cv.clientHeight * k, g = cv.getContext('2d');
   const from = Float32Array.from({ length: n * 3 }, () => (R() - .5) * 5), wait = Float32Array.from({ length: n }, () => R() * .5), t0 = performance.now(), dot = Math.max(1.6, h * .0058);
+  let seen = true, going = true;
+  const io = new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen && !going) { going = true; requestAnimationFrame(paint); } }); io.observe(cv);
   const paint = t => {
-    if (!d.open) return; const T = (t - t0) / 1000, a = calm.matches ? -.35 : Math.sin(T * .7) * .75 - .1, sa = Math.sin(a), ca = Math.cos(a); g.clearRect(0, 0, w, h);
+    if (!d.open) return io.disconnect(); if (!seen) { going = false; return; } const T = (t - t0) / 1000, a = calm.matches ? -.35 : Math.sin(T * .7) * .75 - .1, sa = Math.sin(a), ca = Math.cos(a); g.clearRect(0, 0, w, h);
     for (const acc of [0, 1]) { g.fillStyle = acc ? '#95d645' : '#f0efeb';
       for (let i = 0; i < n; i++) { const j = i * 3; if ((f.c[j + 1] > .5) !== !!acc) continue; const u = calm.matches ? 1 : clamp((T - wait[i]) / .9, 0, 1), e = 1 - Math.pow(1 - u, 4), x = from[j] + (f.p[j] - from[j]) * e, y = from[j + 1] + (f.p[j + 1] - from[j + 1]) * e, z = from[j + 2] + (f.p[j + 2] - from[j + 2]) * e, Z = z * ca - x * sa, q = 3.4 / (3.4 - Z); g.globalAlpha = f.c[j] * clamp(.75 + Z * .5, .3, 1); g.fillRect(w / 2 + (x * ca + z * sa) * q * h * .5, h / 2 - y * q * h * .5, dot * q, dot * q); } }
     if (!calm.matches) requestAnimationFrame(paint);
@@ -432,7 +440,8 @@ function figure(cv, d) {
 $$('#senior .list li').forEach((li, k) => { li.onpointerenter = () => mark(k); li.onpointerleave = () => mark(-1); });
 rows.forEach(r => { r.onpointerenter = e => e.pointerType === 'mouse' && pickCase(r.dataset.case); r.onfocus = () => pickCase(r.dataset.case); r.onclick = () => openCase(r.dataset.case); });
 rows[0].classList.add('on');
-$$('dialog').forEach(d => { d.addEventListener('close', () => run(true)); d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-close]')) d.close(); const n = e.target.closest('[data-next]'); if (n) { d.close(); openCase(n.dataset.next); } }); });
+$$('dialog').forEach(d => { d.addEventListener('close', () => run(true)); d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-close]')) d.close(); const n = e.target.closest('[data-next]'); if (n) { // same place, so no sliding
+    const m = $('#case-' + n.dataset.next); d.classList.add('swap'); m.classList.add('swap'); d.close(); openCase(n.dataset.next); setTimeout(() => [d, m].forEach(x => x.classList.remove('swap')), 60); } }); });
 $$('[data-zoom]').forEach(a => a.onclick = e => { e.preventDefault(); const z = $('#zoom'), im = $('img', z), src = $('img', a); im.src = src.src; im.alt = src.alt; z.showModal(); });
 
 $('#copy').onclick = async e => { const b = e.currentTarget; try { await navigator.clipboard.writeText($('.mail').textContent); b.textContent = 'Copied'; } catch { getSelection().selectAllChildren($('.mail')); b.textContent = 'Selected, press copy'; } setTimeout(() => b.textContent = 'Copy email', 2000); };
@@ -446,13 +455,14 @@ function setView(std, keep) {
 addEventListener('hashchange', () => { const s = location.hash === '#standard'; if (s !== root.classList.contains('std')) setView(s); });
 $('.me').onclick = e => { if (root.classList.contains('std')) { e.preventDefault(); scrollTo({ top: 0 }); } };
 $$('[data-open]').forEach(b => b.onclick = () => openCase(b.dataset.open));
+$('#break').disabled = calm.matches;
 $('#break').onclick = () => shatter(cam.x, cam.y + (.3 - cam.a) * cam.s);
 addEventListener('click', e => { if (drag.far > 8 || root.classList.contains('std') || e.target.closest('a,button,dialog,.panel p,.panel li,.panel h2,.panel h3,.foot p,.foot h2')) return; if (String(getSelection())) return; shatter(e.clientX / W * 2 - 1, 1 - e.clientY / H * 2); });
 addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' || touch) return; ptr.x = e.clientX / W * 2 - 1; ptr.y = e.clientY / H * 2 - 1; }, { passive: true });
 // sideways swipe on the picture turns it; up and down still scrolls the page (touch-action in the css)
-addEventListener('pointerdown', e => { drag.far = 0; if (e.pointerType === 'mouse' || root.classList.contains('std') || e.target.closest('.panel,.foot,.top,.rail,dialog')) return; drag.on = true; drag.px = e.clientX; });
-addEventListener('pointermove', e => { if (!drag.on) return; const d = e.clientX - drag.px; drag.px = e.clientX; drag.far += Math.abs(d); drag.x = clamp(drag.x + d / W * 2.4, -drag.max, drag.max); }, { passive: true });
-for (const t of ['pointerup', 'pointercancel', 'blur']) addEventListener(t, () => { if (drag.on) { drag.on = false; drag.hold = performance.now() + 1500; } });
+addEventListener('pointerdown', e => { drag.far = 0; if (drag.on || e.pointerType === 'mouse' || root.classList.contains('std') || e.target.closest('.panel,.foot,.top,.rail,dialog')) return; drag.on = true; drag.id = e.pointerId; drag.px = e.clientX; drag.raw = drag.max * Math.atanh(clamp(drag.x / drag.max, -.98, .98)); });
+addEventListener('pointermove', e => { if (!drag.on || e.pointerId !== drag.id) return; const d = e.clientX - drag.px; drag.px = e.clientX; drag.far += Math.abs(d); drag.raw += d / W * 2.4; drag.x = drag.max * Math.tanh(drag.raw / drag.max); /* stiffer the further it goes */ }, { passive: true });
+for (const t of ['pointerup', 'pointercancel', 'blur']) addEventListener(t, e => { if (drag.on && (t === 'blur' || e.pointerId === drag.id)) { drag.on = false; drag.hold = performance.now() + 1500; } });
 addEventListener('scroll', sync, { passive: true });
 addEventListener('resize', () => { size(); sync(); if (gl) run(true); });
 root.addEventListener('pointerleave', () => { ptr.x = ptr.y = 0; }); // the cursor left the page: face front
