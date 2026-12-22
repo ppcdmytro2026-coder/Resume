@@ -231,10 +231,10 @@ const get = k => cache[k] ||= k.startsWith('case-') ? shuffle(bars(k.slice(5))) 
 
 /* where each figure sits: x,y in half-screens, s scale, base turn, spin per second, wave height */
 const POSE = {
-  portrait: { a: .42, x: 0, y: .405, s: 1.06, m: [0, .54, .76], ry: 0, rx: 0, spin: 0, sway: .42 },
-  face: { a: .48, x: .46, y: .0, s: 2.3, m: [0, .5, 1.35], ry: -.12, rx: 0, spin: 0, sway: .42 },
+  portrait: { a: .42, x: 0, y: .405, s: 1.06, m: [0, .55, .68], ry: 0, rx: 0, spin: 0, sway: .26, turn: .32 },
+  face: { a: .48, x: .46, y: .0, s: 2.3, m: [0, .5, 1.35], ry: -.12, rx: 0, spin: 0, sway: .26, turn: .32 },
   feed: { x: .46, y: .02, s: .86, m: [0, .49, .44], ry: -.42, rx: .06, spin: 0, sway: .25 },
-  funnel: { x: .48, y: .0, s: .86, m: [0, .47, .42], ry: 0, rx: .36, spin: -.55, sway: .1 },
+  funnel: { x: .48, y: -.045, s: .8, m: [0, .47, .42], ry: 0, rx: .36, spin: -.55, sway: .1 },
   team: { x: .455, y: .04, s: .85, m: [0, .54, .43], ry: 0, rx: .04, spin: 0, sway: .42 },
   tag: { x: .48, y: .02, s: .92, ry: -.45, rx: .05, spin: 0, sway: .4 },
   prompt: { x: .48, y: .02, s: .92, ry: -.45, rx: .08, spin: 0, sway: .4 },
@@ -272,8 +272,8 @@ for (let i = 0; i < N; i++) K[i] = 22 + 46 * R();       // each dot has its own 
 let target = null, scene = '', caseId = 'floral', tab = 'tag', awake = true, loose = 0, liveAge = 0, time = 0, spin = 0, W = 1, H = 1, dpr = 1;
 const cam = { a: 0, x: 0, y: 0, s: 1, ry: 0, rx: 0, w: 0 }, ptr = { x: 0, y: 0, sx: 0, sy: 0 };
 
-const poseOf = k => { const q = POSE[k.startsWith('case-') ? 'case' : k]; if (!narrow.matches) return { ...q, y: q.wave && H < 760 ? -1.13 : q.y, x: q.x * clamp(.72 + W / H * .16, .9, 1.04) + (W < 1200 && q === POSE.case ? .07 : 0), s: q.s * (q.x > .3 ? clamp(W / H / 1.6, .55, 1) : 1) * (W < 1200 && q === POSE.case ? .8 : 1) };
-  const [x, y, m] = q.m || [0, .5, .52], fit = Math.min(1, W / H / .52); return { ...q, x, y, s: q.m ? m * (k === 'portrait' || k === 'wave' ? 1 : fit) : m * fit }; };
+const poseOf = k => { const q = POSE[k.startsWith('case-') ? 'case' : k]; if (!narrow.matches) return { ...q, y: q.wave && (H < 760 || W < 1200) ? -1.13 : q.y, x: q.x * clamp(.72 + W / H * .16, .9, 1.04) + (W < 1200 && q === POSE.case ? .07 : 0), s: q.s * (q.x > .3 ? clamp(W / H / 1.6, .55, 1) : 1) * (W < 1200 && q === POSE.case ? .8 : 1) };
+  const [x, y, m] = q.m || [0, .5, .52], fit = Math.min(1, W / H / .52); return { ...q, x, y, ry: k === 'face' ? 0 : q.ry, s: q.m ? m * (k === 'portrait' || k === 'wave' ? 1 : fit) : m * fit }; };
 
 function show(k, instant) {
   if (scene === k && !instant) return;
@@ -329,10 +329,13 @@ function view(dt) {
   for (const k of ['x', 'y', 's', 'ry', 'rx']) cam[k] += (q[k] - cam[k]) * m;
   cam.w += ((q.wave || 0) - cam.w) * m; cam.a += ((q.a || 0) - cam.a) * m;
   if (!calm.matches) { time += dt; q.spin ? spin += q.spin * dt : spin += -spin * m; }
-  const idle = calm.matches ? 0 : touch ? Math.sin(time * .6) * .55 : Math.sin(time * .5) * .12;
-  return [cam.ry + spin + (ptr.sx + idle) * q.sway, cam.rx + ptr.sy * q.sway * .35];
+  const idle = calm.matches || drag.on ? 0 : touch && !q.turn ? Math.sin(time * .6) * .4 : Math.sin(time * .5) * .12;
+  if (!drag.on && performance.now() > drag.hold) drag.x -= drag.x * Math.min(1, dt * 3); // faces front again
+  drag.max = q.wave ? .15 : q.turn || 1.2;
+  return [cam.ry + spin + drag.x + (ptr.sx + idle) * q.sway, cam.rx + ptr.sy * q.sway * .35];
 }
 let touch = matchMedia('(hover:none)').matches, rot = [0, 0];
+const drag = { x: 0, on: false, hold: 0, max: .6, far: 0, px: 0 }; // a finger turns the figure
 function draw() {
   const [a, b] = rot;
   gl.clear(gl.COLOR_BUFFER_BIT);
@@ -444,10 +447,15 @@ addEventListener('hashchange', () => { const s = location.hash === '#standard'; 
 $('.me').onclick = e => { if (root.classList.contains('std')) { e.preventDefault(); scrollTo({ top: 0 }); } };
 $$('[data-open]').forEach(b => b.onclick = () => openCase(b.dataset.open));
 $('#break').onclick = () => shatter(cam.x, cam.y + (.3 - cam.a) * cam.s);
-addEventListener('click', e => { if (root.classList.contains('std') || e.target.closest('a,button,dialog,.panel p,.panel li,.panel h2,.panel h3,.foot p,.foot h2')) return; if (String(getSelection())) return; shatter(e.clientX / W * 2 - 1, 1 - e.clientY / H * 2); });
-addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') return; touch = false; ptr.x = e.clientX / W * 2 - 1; ptr.y = e.clientY / H * 2 - 1; }, { passive: true });
+addEventListener('click', e => { if (drag.far > 8 || root.classList.contains('std') || e.target.closest('a,button,dialog,.panel p,.panel li,.panel h2,.panel h3,.foot p,.foot h2')) return; if (String(getSelection())) return; shatter(e.clientX / W * 2 - 1, 1 - e.clientY / H * 2); });
+addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' || touch) return; ptr.x = e.clientX / W * 2 - 1; ptr.y = e.clientY / H * 2 - 1; }, { passive: true });
+// sideways swipe on the picture turns it; up and down still scrolls the page (touch-action in the css)
+addEventListener('pointerdown', e => { drag.far = 0; if (e.pointerType === 'mouse' || root.classList.contains('std') || e.target.closest('.panel,.foot,.top,.rail,dialog')) return; drag.on = true; drag.px = e.clientX; });
+addEventListener('pointermove', e => { if (!drag.on) return; const d = e.clientX - drag.px; drag.px = e.clientX; drag.far += Math.abs(d); drag.x = clamp(drag.x + d / W * 2.4, -drag.max, drag.max); }, { passive: true });
+for (const t of ['pointerup', 'pointercancel', 'blur']) addEventListener(t, () => { if (drag.on) { drag.on = false; drag.hold = performance.now() + 1500; } });
 addEventListener('scroll', sync, { passive: true });
 addEventListener('resize', () => { size(); sync(); if (gl) run(true); });
+root.addEventListener('pointerleave', () => { ptr.x = ptr.y = 0; }); // the cursor left the page: face front
 document.addEventListener('visibilitychange', () => run(true));
 let was; addEventListener('beforeprint', () => { was = root.classList.contains('std'); setView(true, true); }); addEventListener('afterprint', () => was || setView(false, true));
 
@@ -462,5 +470,5 @@ try {
   setTimeout(() => later(warm), 1200);
 } catch (err) { console.warn(err); setView(true, true); $('#view').hidden = true; }
 
-window.__site = { settle(k) { show(k || scene, true); upload(); Object.assign(cam, pick(poseOf(scene))); rot = view(0); draw(); placeLabels(); }, stop() { running = false; }, step(t, n) { for (let i = 0; i < n; i++) { if (awake) step(t); else if (target.live) liveStep(); rot = view(t); } draw(); placeLabels(); }, shatter };
+window.__site = { turn: () => rot[0], settle(k) { show(k || scene, true); upload(); Object.assign(cam, pick(poseOf(scene))); rot = view(0); draw(); placeLabels(); }, stop() { running = false; }, step(t, n) { for (let i = 0; i < n; i++) { if (awake) step(t); else if (target.live) liveStep(); rot = view(t); } draw(); placeLabels(); }, shatter };
 }

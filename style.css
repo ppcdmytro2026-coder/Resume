@@ -16,6 +16,10 @@ html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Funnel Sans",system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3,p,ul,dl,dd,figure{margin:0;padding:0}
 ul{list-style:none}
+p,li,dd{text-wrap:pretty}
+main>section{touch-action:pan-y pinch-zoom}
+.touch{display:none}
+@media (hover:none){.touch{display:inline}}
 h1,h2,h3{font-family:var(--display);line-height:1.05;letter-spacing:-.02em;text-wrap:balance}
 h2{font-size:clamp(34px,4vw,56px);font-weight:700}
 a{color:inherit;text-underline-offset:.22em;text-decoration-thickness:1px}
@@ -72,7 +76,7 @@ section{position:relative;min-height:100svh;padding:calc(var(--head) + 24px) var
 
 /* intro */
 #intro{grid-template-rows:1fr auto;align-content:stretch}
-#intro h1{position:absolute;z-index:0;left:var(--gut);right:var(--gut);top:clamp(120px,24vh,260px);display:flex;justify-content:space-between;font-size:clamp(60px,9.6vw,168px);font-weight:800;letter-spacing:-.045em;line-height:.9}
+#intro h1{position:absolute;z-index:0;left:var(--gut);right:var(--gut);top:clamp(120px,24vh,260px);display:flex;justify-content:space-between;font-size:clamp(60px,9.6vw,240px);font-weight:800;letter-spacing:-.045em;line-height:.9}
 .foot{grid-row:2;z-index:2;position:relative;display:grid;grid-template-columns:minmax(0,330px) 1fr minmax(0,250px);align-items:end}
 .foot h2{font-size:24px;line-height:1.2;letter-spacing:-.01em}
 .foot p{margin-top:10px;color:var(--soft)}
@@ -105,8 +109,12 @@ section{position:relative;min-height:100svh;padding:calc(var(--head) + 24px) var
 
 /* skills */
 #skills{align-content:start;padding-top:calc(var(--head) + 6vh)}
-#skills .panel{width:min(1240px,100%)}
-.skills{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:34px 40px;margin-top:34px}
+#skills .panel{width:100%}
+.skills{display:grid;grid-template-columns:1fr 1fr 1.1fr .92fr .88fr;gap:0 40px;margin-top:34px}
+.fact{margin-top:36px;padding-top:22px;position:relative}
+.fact::before{content:"";position:absolute;top:0;left:0;right:-40px;height:1px;background:var(--line)}
+.fact:last-child::before{right:0}
+.fact p{max-width:26ch}
 .skills h3{font-size:20px;letter-spacing:-.01em}
 .skills p{margin-top:8px;color:var(--soft);line-height:1.5}
 
@@ -115,7 +123,6 @@ section{position:relative;min-height:100svh;padding:calc(var(--head) + 24px) var
 .tools img{width:26px;height:26px;object-fit:contain;flex:none}
 .tools i{width:26px;height:26px;flex:none;display:grid;place-items:center;border-radius:7px;background:#3a3a3a;font:600 13px/1 var(--display)}
 .panel>.tools{grid-auto-flow:column;justify-content:start;gap:26px;margin-top:22px}
-.skills .second{margin-top:24px}
 
 /* contact */
 .mail{display:inline-block;margin-top:22px;font:600 clamp(21px,2.1vw,30px)/1.2 var(--display);letter-spacing:-.02em;overflow-wrap:anywhere}
@@ -204,7 +211,7 @@ figcaption{margin-top:10px;color:#5b5b58;font-size:16px}
   /* not fully opaque on purpose: Chrome wrongly culls the canvas behind opaque layers */
   .panel,#skills .panel{width:auto;background:rgb(22 22 22/.985);padding:26px var(--gut) 72px;min-height:56svh}
   section:last-of-type .panel{padding-bottom:110px}
-  #intro{padding-top:60svh}
+  #intro{padding-top:50svh}
   .cases button{grid-template-columns:64px minmax(0,1fr);padding:14px 0}.cases .ico{grid-row:1/5}.cases em,.cases small+small{text-align:left}.go{grid-column:2}.cases small:first-of-type{display:none}
   .hero{grid-template-columns:minmax(0,1fr)}.fig{height:250px;order:-1}.nums tr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 12px;border-bottom:1px solid #ddd;padding:12px 0}.nums.n2 tr{grid-template-columns:repeat(3,minmax(0,1fr))}.nums tr>*{width:auto!important;border:0!important;padding:0!important}.nums thead td{display:none}.nums thead th{font-size:14px;line-height:1.25}.nums tbody th{grid-column:1/-1;font-size:17px;margin-bottom:6px}.nums b{font-size:19px}.nums td:nth-last-child(2) b{font-size:21px;line-height:1.1}.nums td:last-child b{font-size:17px;line-height:1.35}
   #strengths .panel{width:auto}
@@ -213,7 +220,7 @@ figcaption{margin-top:10px;color:#5b5b58;font-size:16px}
   #intro h1 span{display:block}
   .foot{display:grid;grid-template-columns:minmax(0,1fr);gap:26px;padding:20px var(--gut) 72px;background:rgb(22 22 22/.985)}
   .right{grid-column:auto}#cases .panel{width:auto}
-  .skills{grid-template-columns:repeat(auto-fit,minmax(min(150px,45%),1fr));gap:28px 18px}.skills h3{font-size:18px}.skills p,.skills .tools{font-size:16px}
+  .skills{grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 18px}.fact{margin:0;padding:0}.fact::before{display:none}.skills h3{font-size:18px}.skills p,.skills .tools{font-size:16px}
   .panel>.tools{grid-auto-flow:row;grid-template-columns:repeat(auto-fit,minmax(130px,max-content));gap:12px 24px}
   .two{grid-template-columns:minmax(0,1fr)}
   .stats dd{font-size:34px}
@@ -225,7 +232,7 @@ figcaption{margin-top:10px;color:#5b5b58;font-size:16px}
 @media (max-width:480px){.top{gap:14px}.top a,.top button{font-size:15px}}
 @media (max-width:384px){.top{gap:10px}.top a,.top button{font-size:14px}}
 @media (min-width:900px) and (max-height:760px){
-  body{font-size:16px}h2{font-size:38px}.lede{font-size:17px;margin-top:12px}.list{gap:7px;margin-top:16px}.skills{gap:20px 32px;margin-top:20px}.tools{gap:7px;margin-top:10px}
+  body{font-size:16px}h2{font-size:38px}.lede{font-size:17px;margin-top:12px}.list{gap:7px;margin-top:16px}.skills{gap:0 32px;margin-top:22px}.fact{margin-top:20px;padding-top:16px}.tools{gap:7px;margin-top:10px}
   .cases button{padding:7px 12px 7px 4px}.cases b,.cases em{font-size:20px}.ico{width:50px;height:50px}.tabpanel h3{font-size:23px}.tabpanel{margin-top:16px}.tabs{margin-top:16px}#intro h1{top:110px}
 }
 @media (min-width:900px) and (max-height:700px){
@@ -234,14 +241,24 @@ figcaption{margin-top:10px;color:#5b5b58;font-size:16px}
   .fit{margin-top:16px}.fit>div{padding-block:9px}.mail{margin-top:16px;font-size:23px}#contact .actions{margin-top:14px}
   .cases{margin-top:14px}.cases button{padding-block:4px}#unit{margin-top:8px}
 }
-@media (min-width:900px) and (max-width:1199px){.cases b,.cases em{font-size:18px}.cases small{font-size:14px}.ico{width:46px;height:46px}.cases button{padding-block:9px}}
+@media (min-width:900px) and (max-width:1199px){.cases b,.cases em{font-size:18px}.cases small{font-size:14px}.ico{width:46px;height:46px}.cases button{padding-block:9px}.skills{gap:0 24px;font-size:15px}.skills h3{font-size:17px}.fact::before{right:-24px}.tools li{gap:9px}.tools img{width:22px;height:22px}}
 .nb{white-space:nowrap}
+
+/* big monitors: everything grows with the screen, so text does not shrink into the corner */
+@media (min-width:1700px) and (min-height:860px){
+  :root{--z:1.2;--head:77px;--rail:86px;--edge:clamp(64px,4.6vw,120px);--gut:var(--edge)}
+  html:not(.std) :is(.panel,.foot,.top,.rail){zoom:var(--z)}
+  #labels span{font-size:calc(17px*var(--z))}#labels .rev{font-size:calc(22px*var(--z))}#labels .cap{font-size:calc(15px*var(--z))}
+  html:not(.std) :is(.top,.rail){--gut:calc(var(--edge)/var(--z));height:calc(var(--head)/var(--z))}
+  html:not(.std) .rail{height:calc(var(--rail)/var(--z))}
+}
+@media (min-width:2300px) and (min-height:1100px){:root{--z:1.5;--head:96px;--rail:108px}}
 
 /* standard view: black on white, the green of the PDF resume */
 #std{display:none}
 .top .view{min-height:36px;padding:0 16px;border:1px solid var(--ink);border-radius:18px}
 .top .view:hover{border-color:var(--ad)}
-.std{--bg:#fff;--ink:#161616;--soft:#55564f;--line:#d8d9d3;--ad:#1a7a3d;--gut:max(clamp(20px,4vw,64px),calc((100vw - 1080px)/2));color-scheme:light}
+.std:root{--bg:#fff;--head:64px;--ink:#161616;--soft:#55564f;--line:#d8d9d3;--ad:#1a7a3d;--gut:max(clamp(20px,4vw,64px),calc((100vw - 1080px)/2));color-scheme:light}
 .std dialog{--bg:#161616;--ink:#f0efeb;--soft:#b9b8b2;--line:#3a3a3a;--ad:#95d645}
 .std #stage,.std #labels,.std .rail,.std main>section>:not(dialog){display:none!important}
 .std main>section{display:contents!important}
