@@ -408,7 +408,7 @@ function sync() {
 }
 
 // next screen: smooth. Further away: jump, or every figure on the way would rebuild itself
-$$('a[href^="#"]:not(#view)').forEach(a => a.addEventListener('click', () => { const n = stops.indexOf($(a.hash)); if (n < 0 || Math.abs(n - at) < 2) return; root.style.scrollBehavior = 'auto'; setTimeout(() => root.style.scrollBehavior = '', 80); }));
+$$('a[href^="#"]:not([data-view])').forEach(a => a.addEventListener('click', () => { const n = stops.indexOf($(a.hash)); if (n < 0 || Math.abs(n - at) < 2) return; root.style.scrollBehavior = 'auto'; setTimeout(() => root.style.scrollBehavior = '', 80); }));
 
 const tabs = $$('[role=tab]');
 function pickTab(b, focus) {
@@ -444,16 +444,17 @@ $$('dialog').forEach(d => { d.addEventListener('close', () => run(true)); d.addE
     const m = $('#case-' + n.dataset.next); d.classList.add('swap'); m.classList.add('swap'); d.close(); openCase(n.dataset.next); setTimeout(() => [d, m].forEach(x => x.classList.remove('swap')), 60); } }); });
 $$('[data-zoom]').forEach(a => a.onclick = e => { e.preventDefault(); const z = $('#zoom'), im = $('img', z), src = $('img', a); im.src = src.src; im.alt = src.alt; z.showModal(); });
 
-$('#copy').onclick = async e => { const b = e.currentTarget; try { await navigator.clipboard.writeText($('.mail').textContent); b.textContent = 'Copied'; } catch { getSelection().selectAllChildren($('.mail')); b.textContent = 'Selected, press copy'; } setTimeout(() => b.textContent = 'Copy email', 2000); };
+$('#copy').onclick = async e => { const b = $('span', e.currentTarget); try { await navigator.clipboard.writeText($('.mail').textContent); b.textContent = 'Copied'; } catch { getSelection().selectAllChildren($('.mail')); b.textContent = 'Selected, press copy'; } setTimeout(() => b.textContent = 'Copy email', 2000); };
 
 // Standard view: a short white resume at #standard, for people who only want the facts
 function setView(std, keep) {
-  root.classList.toggle('std', std); const v = $('#view'); v.textContent = std ? 'Interactive view' : 'Standard view'; v.hash = std ? '#intro' : '#standard';
+  root.classList.toggle('std', std); $$('[data-view]').forEach(a => (a.dataset.view === 'std') === std ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'));
   if (std) return run(false), keep || scrollTo({ top: 0, behavior: 'instant' });
   size(); sync(); run(true); if (!keep) scrollTo({ top: $('main>' + (location.hash || '#intro'))?.offsetTop || 0, behavior: 'instant' });
 }
 addEventListener('hashchange', () => { const s = location.hash === '#standard'; if (s !== root.classList.contains('std')) setView(s); });
-$('.me').onclick = e => { if (root.classList.contains('std')) { e.preventDefault(); scrollTo({ top: 0 }); } };
+// Cases and Contact work in both views: in Standard view they lead to its own sections
+$$('[data-go]').forEach(a => a.addEventListener('click', e => { if (!root.classList.contains('std')) return; e.preventDefault(); const s = $('#s-' + a.dataset.go); s.scrollIntoView(); s.focus({ preventScroll: true }); }));
 $$('[data-open]').forEach(b => b.onclick = () => openCase(b.dataset.open));
 $('#break').disabled = calm.matches;
 $('#break').onclick = () => shatter(cam.x, cam.y + (.3 - cam.a) * cam.s);
@@ -478,7 +479,7 @@ try {
   const queue = ['feed', 'funnel', 'team', 'tag', 'prompt', 'shield', 'wave', ...Object.keys(BARS).map(k => 'case-' + k)];
   const later = window.requestIdleCallback || (f => setTimeout(f, 60)), warm = () => { const k = queue.shift(); if (k) { get(k); later(warm); } };
   setTimeout(() => later(warm), 1200);
-} catch (err) { console.warn(err); setView(true, true); $('#view').hidden = true; }
+} catch (err) { console.warn(err); setView(true, true); $('.view').hidden = true; }
 
 window.__site = { turn: () => rot[0], settle(k) { show(k || scene, true); upload(); Object.assign(cam, pick(poseOf(scene))); rot = view(0); draw(); placeLabels(); }, stop() { running = false; }, step(t, n) { for (let i = 0; i < n; i++) { if (awake) step(t); else if (target.live) liveStep(); rot = view(t); } draw(); placeLabels(); }, shatter };
 }
