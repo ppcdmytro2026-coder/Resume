@@ -275,8 +275,63 @@ const cam = { a: 0, x: 0, y: 0, s: 1, ry: 0, rx: 0, w: 0 }, ptr = { x: 0, y: 0, 
 const poseOf = k => { const q = POSE[k.startsWith('case-') ? 'case' : k]; if (!narrow.matches) return { ...q, y: q.wave && (H < 760 || W < 1200) ? -1.13 : q.y, x: q.x * clamp(.72 + W / H * .16, .9, 1.04) + (W < 1200 && q === POSE.case ? .07 : 0), s: q.s * (q.x > .3 ? clamp(W / H / 1.6, .55, 1) : 1) * (W < 1200 && q === POSE.case ? .8 : 1) };
   const [x, y, m] = q.m || [0, .5, .52], fit = Math.min(1, W / H / .52); return { ...q, x, y, ry: k === 'face' ? 0 : q.ry, s: q.m ? m * (k === 'portrait' || k === 'wave' ? 1 : fit) : m * fit }; };
 
+/* ---------- one figure pours into the next, driven by scrolling: first screen to Merchant Center ---------- */
+const CHAIN = ['portrait', 'feed', 'funnel', 'team', 'tag'], link = k => CHAIN.indexOf(k === 'prompt' || k === 'shield' ? 'tag' : k);
+const mixed = shape(), DRIFT = new Float32Array(N * 3), LUCK = new Float32Array(N);
+for (let i = 0; i < N; i++) { LUCK[i] = R(); const w = R() < .7 ? .13 : .34; for (let k = 0; k < 3; k++) DRIFT[i * 3 + k] = (R() + R() + R() - 1.5) * w; }
+let flow = null, plan = null; // plan: what the scroll position asks for. flow: what the dots are doing
+const ease = u => u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u);
+const ranks = s => { // 0 = lowest dot of the figure, 1 = highest
+  if (s.h) return s.h; const o = Uint32Array.from({ length: N }, (_, i) => i).sort((a, b) => s.p[a * 3 + 1] - s.p[b * 3 + 1]), h = s.h = new Float32Array(N);
+  for (let i = 0; i < N; i++) h[o[i]] = .88 * i / N + .12 * R(); return h;
+};
+function arrive(k) { flow = null; scene = k; target = get(k); awake = true; liveAge = 0; spin %= TAU; labels.classList.toggle('on', k === 'team'); if (k === 'team') roleLabels(); }
+function advance(dt) {
+  if (!plan) return;
+  const { a, b, g } = plan, near = g < .5 ? a : b;
+  if (!flow) {
+    if (scene === near && (g === 0 || g === 1)) return;
+    const from = link(scene), to = link(near);
+    if (calm.matches || from < 0 || to < 0) return show(near);
+    if (g > 0 && g < 1 && (scene === a || scene === b)) flow = { a, b, v: scene === a ? 0 : 1 };
+    else if (Math.abs(from - to) === 1) flow = to > from ? { a: scene, b: near, v: 0 } : { a: near, b: scene, v: 1 };
+    else return show(near);
+    if (spin > Math.PI || spin < -Math.PI) spin = Math.atan2(Math.sin(spin), Math.cos(spin));
+    labels.classList.remove('on'); liveAge = 1; target = mixed;
+  }
+  let goal, hurry = 1;
+  if (a === flow.a && b === flow.b) goal = g;
+  else { // the page is already further on: finish this step, then take the next one
+    const to = link(near), lo = link(flow.a), hi = link(flow.b); hurry = 1.7;
+    if (near === flow.a) goal = 0; else if (near === flow.b) goal = 1;
+    else if (to === hi + 1) goal = 1; else if (to >= 0 && to === lo - 1) goal = 0; else return show(near);
+  }
+  const step = dt * hurry / 1.5; flow.v += clamp(goal - flow.v, -step, step); awake = true;
+  if (flow.v === goal && (goal === 0 || goal === 1)) return arrive(goal ? flow.b : flow.a);
+  pour();
+}
+function pour() { // top of the old figure leaves first, circles around as a stream, builds the new one from the bottom
+  const A = get(flow.a), B = get(flow.b), v = flow.v, hA = ranks(A), hB = ranks(B), T = mixed.p, Q = mixed.c, mid = cam.a, turn = time * .5;
+  if (A.live) A.live.move(time, rot[0]); if (B.live) B.live.move(time, rot[0]);
+  for (let n = 0, i = 0; n < N; n++, i += 3) {
+    const go = .4 * (1 - hA[n]), end = .6 + .4 * hB[n], s = (v - go) / (end - go);
+    if (s <= 0) { for (let k = i; k < i + 3; k++) { T[k] = A.p[k]; Q[k] = A.c[k]; } continue; }
+    if (s >= 1) { for (let k = i; k < i + 3; k++) { T[k] = B.p[k]; Q[k] = B.c[k]; } continue; }
+    const out = ease(s / .38), into = ease((s - .6) / .4), ang = 1.1 + s * 6.9 + turn, rad = .4 + .42 * Math.sin(s * Math.PI);
+    const x = Math.cos(ang) * rad + DRIFT[i], y = mid + .78 - 1.56 * s + DRIFT[i + 1], z = Math.sin(ang) * rad + DRIFT[i + 2], f = out * (1 - into), wa = (1 - out) * (1 - into);
+    T[i] = A.p[i] * wa + x * f + B.p[i] * into; T[i + 1] = A.p[i + 1] * wa + y * f + B.p[i + 1] * into; T[i + 2] = A.p[i + 2] * wa + z * f + B.p[i + 2] * into;
+    Q[i] = A.c[i] * wa + (.3 + .6 * LUCK[n] * LUCK[n]) * f + B.c[i] * into; Q[i + 1] = A.c[i + 1] * wa + (LUCK[n] > .8 ? 1 : 0) * f + B.c[i + 1] * into; Q[i + 2] = A.c[i + 2] * wa + .0052 * f + B.c[i + 2] * into;
+  }
+}
+const poseNow = () => { // while pouring, the camera is between the two figures as well
+  if (!flow) return poseOf(scene); const p = poseOf(flow.a), q = poseOf(flow.b), u = ease(flow.v), o = {};
+  for (const [k, d] of [['x', 0], ['y', 0], ['s', 1], ['ry', 0], ['rx', 0], ['a', 0], ['wave', 0], ['sway', 0], ['turn', 1.2]]) o[k] = (p[k] ?? d) + ((q[k] ?? d) - (p[k] ?? d)) * u;
+  o.spin = flow.v < .15 ? p.spin : flow.v > .85 ? q.spin : 0; return o;
+};
+
 function show(k, instant) {
-  if (scene === k && !instant) return;
+  if (scene === k && !flow && !instant) return;
+  flow = null;
   const first = !scene; scene = k; target = get(k); awake = true; spin = spin % TAU; if (spin > Math.PI) spin -= TAU; if (spin < -Math.PI) spin += TAU;
   labels.classList.toggle('on', k.startsWith('case-') || k === 'team');
   if (k.startsWith('case-')) drawLabels(k.slice(5)); else if (k === 'team') roleLabels();
@@ -302,6 +357,11 @@ function shatter(cx, cy) { // cx, cy in -1..1 screen space
 
 function step(dt) {
   const T = target.p, Q = target.c, held = loose > 0; loose -= dt; liveAge = held ? 0 : liveAge + dt;
+  if (flow && !held) { // follow the stream closely
+    const near = 1 - Math.exp(-dt * 15 * clamp(liveAge / .7, .06, 1)), slow = Math.exp(-dt * 7);
+    for (let i = 0; i < N * 3; i++) { P[i] += (T[i] - P[i]) * near + V[i] * dt; V[i] *= slow; C[i] += (Q[i] - C[i]) * near; }
+    return upload();
+  }
   const L = target.live && !calm.matches ? target.live.n : 0, grip = clamp((liveAge - .5) / .9, 0, 1); if (L) target.live.move(time, rot[0]);
   const drag = Math.exp(-dt * (held ? 1.5 : 7.2)), mix = 1 - Math.exp(-dt * 5); let e = 0;
   for (let n = 0, i = 0; n < N; n++, i += 3) {
@@ -325,7 +385,7 @@ function liveStep() { // everything else has settled: touch only the moving figu
 function upload() { gl.bindBuffer(gl.ARRAY_BUFFER, posBuf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, P); gl.bindBuffer(gl.ARRAY_BUFFER, colBuf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, C); }
 
 function view(dt) {
-  const q = poseOf(scene), m = calm.matches ? 1 : 1 - Math.exp(-dt * 4.2);
+  const q = poseNow(), m = calm.matches ? 1 : 1 - Math.exp(-dt * 4.2);
   ptr.sx += (ptr.x - ptr.sx) * m; ptr.sy += (ptr.y - ptr.sy) * m;
   for (const k of ['x', 'y', 's', 'ry', 'rx']) cam[k] += (q[k] - cam[k]) * m;
   cam.w += ((q.wave || 0) - cam.w) * m; cam.a += ((q.a || 0) - cam.a) * m;
@@ -361,7 +421,7 @@ function roleLabels() {
   labels.replaceChildren(tag('Team Lead', 'rev', [0, -.23, 0]), ...ROLE.map(n => tag(n.name, 'role', [n.at[0], n.at[1] - .2, n.at[2]])));
 }
 function mark(k) { // hovering a line of text lights up its figure
-  if (scene !== 'team') return; for (let i = 0; i < N; i++) if (target.id[i] < 99) target.c[i * 3 + 1] = target.id[i] === k ? 1 : 0; ROLE.forEach((_, n) => labels.children[n + 1]?.classList.toggle('hot', n === k)); awake = true;
+  if (scene !== 'team' || flow) return; for (let i = 0; i < N; i++) if (target.id[i] < 99) target.c[i * 3 + 1] = target.id[i] === k ? 1 : 0; ROLE.forEach((_, n) => labels.children[n + 1]?.classList.toggle('hot', n === k)); awake = true;
 }
 /* numbers run up to their value; the final text is already in the page */
 function count(el, ms = 1100) {
@@ -382,7 +442,7 @@ let last = 0, running = false;
 function frame(now) {
   if (!running) return;
   const dt = Math.min(.033, (now - last) / 1000 || .016); last = now;
-  if (awake) step(dt); else if (target.live && !calm.matches) liveStep();
+  advance(dt); if (awake) step(dt); else if (target.live && !calm.matches) liveStep();
   pace(now);
   rot = view(dt); draw(); if (labels.classList.contains('on')) placeLabels();
   requestAnimationFrame(frame);
@@ -404,7 +464,13 @@ function sync() {
   fillBar.style.setProperty('--p', (i + f) / 5);
   links.forEach((a, n) => { a.classList.toggle('past', n < i); n === i ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'); });
   if (!gl || root.classList.contains('std')) return;
-  const k = cur.dataset.scene; show(k === 'case' ? 'case-' + caseId : cur.id === 'strengths' ? tab : k);
+  const key = s => s.dataset.scene === 'case' ? 'case-' + caseId : s.id === 'strengths' ? tab : s.dataset.scene, H = innerHeight, [lo, hi] = narrow.matches ? [.58, .99] : [.1, .9];
+  plan = { a: key(cur), b: key(cur), g: 0 };
+  for (let n = 1; n < sections.length; n++) { // is the next section of the chain coming in?
+    const a = key(sections[n - 1]), b = key(sections[n]); if (link(a) < 0 || link(b) < 0) continue;
+    const u = (y - sections[n].offsetTop + H) / H; if (u > 0 && u < 1) plan = { a, b, g: clamp((u - lo) / (hi - lo), 0, 1) };
+  }
+  if (!scene) show(plan.g < .5 ? plan.a : plan.b);
 }
 
 // next screen: smooth. Further away: jump, or every figure on the way would rebuild itself
@@ -475,9 +541,9 @@ try {
   stage.addEventListener('webglcontextrestored', () => { initGL(); run(true); });
   // prepare the other figures while the page is idle, so scrolling never waits
   const queue = ['feed', 'funnel', 'team', 'tag', 'prompt', 'shield', 'wave', ...Object.keys(BARS).map(k => 'case-' + k)];
-  const later = window.requestIdleCallback || (f => setTimeout(f, 60)), warm = () => { const k = queue.shift(); if (k) { get(k); later(warm); } };
-  setTimeout(() => later(warm), 1200);
+  const later = window.requestIdleCallback || (f => setTimeout(f, 60)), warm = () => { const k = queue.shift(); if (k) { cache[k] ? CHAIN.includes(k) && ranks(cache[k]) : get(k); later(warm); } };
+  setTimeout(() => later(warm), 1200); for (const k of CHAIN) queue.push(k); // second pass: the order in which dots leave
 } catch (err) { console.warn(err); setView(true, true); $('.view').hidden = true; }
 
-window.__site = { turn: () => rot[0], settle(k) { show(k || scene, true); upload(); Object.assign(cam, pick(poseOf(scene))); rot = view(0); draw(); placeLabels(); }, stop() { running = false; }, step(t, n) { for (let i = 0; i < n; i++) { if (awake) step(t); else if (target.live) liveStep(); rot = view(t); } draw(); placeLabels(); }, shatter };
+window.__site = { scene: () => scene, cpu() { advance(.001); step(.001); }, turn: () => rot[0], settle(k) { show(k || (plan ? plan.g < .5 ? plan.a : plan.b : scene), true); upload(); Object.assign(cam, pick(poseOf(scene))); rot = view(0); draw(); placeLabels(); }, stop() { running = false; }, flow: () => flow && { ...flow }, step(t, n) { for (let i = 0; i < n; i++) { advance(t); if (awake) step(t); else if (target.live) liveStep(); rot = view(t); } draw(); placeLabels(); }, shatter };
 }
