@@ -7,6 +7,9 @@ const root = document.documentElement, stage = $('#stage'), labels = $('#labels'
 const calm = matchMedia('(prefers-reduced-motion:reduce)');
 const narrow = matchMedia('(max-width:899px)');
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+CanvasRenderingContext2D.prototype.roundRect ||= function (x, y, w, h, r) { // iPhones before iOS 16 do not have it
+  r = Math.min(r, w / 2, h / 2); this.moveTo(x + r, y); this.arcTo(x + w, y, x + w, y + h, r); this.arcTo(x + w, y + h, x, y + h, r); this.arcTo(x, y + h, x, y, r); this.arcTo(x, y, x + w, y, r); this.closePath();
+};
 
 /* ---------- shapes: every shape fills pos (x,y,z) and look (tone, accent, size) ---------- */
 const DOT = .0058, ACC = '#f00';
@@ -442,11 +445,14 @@ let last = 0, running = false;
 function frame(now) {
   if (!running) return;
   const dt = Math.min(.033, (now - last) / 1000 || .016); last = now;
-  advance(dt); if (awake) step(dt); else if (target.live && !calm.matches) liveStep();
-  pace(now);
-  rot = view(dt); draw(); if (labels.classList.contains('on')) placeLabels();
+  try {
+    advance(dt); if (awake) step(dt); else if (target.live && !calm.matches) liveStep();
+    pace(now);
+    rot = view(dt); draw(); if (labels.classList.contains('on')) placeLabels();
+  } catch (err) { return flat(err); }
   requestAnimationFrame(frame);
 }
+const flat = err => { console.warn(err); setView(true, true); $('.view').hidden = true; }; // 3D cannot run here: show the Standard view
 function run(on) { on = on && !root.classList.contains('std') && !document.hidden && !$('dialog[open]'); if (on && !running) { running = true; paceAt = 0; last = performance.now(); requestAnimationFrame(frame); } else if (!on) running = false; }
 function size() {
   W = innerWidth; H = stage.clientHeight || innerHeight; dpr = Math.min(devicePixelRatio || 1, narrow.matches ? 2 : 1.75, limit);
@@ -485,7 +491,10 @@ tabs.forEach((b, i) => { b.onclick = () => pickTab(b); b.onkeydown = e => { cons
 
 const rows = $$('[data-case]');
 function pickCase(id) { caseId = id; rows.forEach(r => r.classList.toggle('on', r.dataset.case === id)); sync(); }
-const openCase = id => { pickCase(id); const d = $('#case-' + id); d.showModal(); d.scrollTop = 0; run(false); figure($('canvas.fig', d), d); d.classList.remove('live'); void d.offsetWidth; d.classList.add('live'); };
+/* the phone's Back button or swipe closes a case instead of leaving the site */
+const depth = () => history.state?.sheet || 0, deeper = n => { if (depth() < n) try { history.pushState({ sheet: n }, ''); } catch { } };
+addEventListener('popstate', () => { const n = depth(); if (n < 2 && $('#zoom').open) $('#zoom').close(); if (n < 1) $$('dialog[open]').forEach(d => d.close()); });
+const openCase = id => { pickCase(id); const d = $('#case-' + id); d.showModal(); deeper(1); d.scrollTop = 0; run(false); figure($('canvas.fig', d), d); d.classList.remove('live'); void d.offsetWidth; d.classList.add('live'); };
 /* icons and the turning figure at the top of a case, both from ART */
 const plainArt = (cv, name) => { const g = cv.getContext('2d'); g.setTransform(cv.width / 800, 0, 0, cv.height / 800, 0, 0); g.clearRect(0, 0, 800, 800); g.fillStyle = g.strokeStyle = '#f0efeb'; g.lineJoin = g.lineCap = 'round'; ART[name](g, '#95d645'); };
 $$('canvas.ico').forEach(c => plainArt(c, c.dataset.art));
@@ -506,15 +515,16 @@ function figure(cv, d) {
 $$('#senior .list li').forEach((li, k) => { li.onpointerenter = () => mark(k); li.onpointerleave = () => mark(-1); });
 rows.forEach(r => { r.onpointerenter = e => e.pointerType === 'mouse' && pickCase(r.dataset.case); r.onfocus = () => pickCase(r.dataset.case); r.onclick = () => openCase(r.dataset.case); });
 rows[0].classList.add('on');
-$$('dialog').forEach(d => { d.addEventListener('close', () => run(true)); d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-close]')) d.close(); const n = e.target.closest('[data-next]'); if (n) { // same place, so no sliding
+$$('dialog').forEach(d => { d.addEventListener('close', () => { run(true); const n = d.id === 'zoom' ? 2 : 1; if (depth() >= n && (n > 1 || !$('dialog[open]'))) history.back(); }); d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-close]')) d.close(); const n = e.target.closest('[data-next]'); if (n) { // same place, so no sliding
     const m = $('#case-' + n.dataset.next); d.classList.add('swap'); m.classList.add('swap'); d.close(); openCase(n.dataset.next); setTimeout(() => [d, m].forEach(x => x.classList.remove('swap')), 60); } }); });
-$$('[data-zoom]').forEach(a => a.onclick = e => { e.preventDefault(); const z = $('#zoom'), im = $('img', z), src = $('img', a); im.src = src.src; im.alt = src.alt; z.showModal(); });
+$$('[data-zoom]').forEach(a => a.onclick = e => { e.preventDefault(); const z = $('#zoom'), im = $('img', z), src = $('img', a); im.src = src.src; im.alt = src.alt; z.showModal(); deeper(2); });
 
 $('#copy').onclick = async e => { const b = $('span', e.currentTarget); try { await navigator.clipboard.writeText($('.mail').textContent); b.textContent = 'Copied'; } catch { getSelection().selectAllChildren($('.mail')); b.textContent = 'Selected, press copy'; } setTimeout(() => b.textContent = 'Copy email', 2000); };
 
 // Standard view: a short white resume at #standard, for people who only want the facts
 function setView(std, keep) {
   root.classList.toggle('std', std); $$('[data-view]').forEach(a => (a.dataset.view === 'std') === std ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'));
+  $('meta[name=theme-color]').content = std ? '#ffffff' : '#161616';
   if (std) return run(false), keep || scrollTo({ top: 0, behavior: 'instant' });
   size(); sync(); run(true); if (!keep) scrollTo({ top: $('main>' + (location.hash || '#intro'))?.offsetTop || 0, behavior: 'instant' });
 }
@@ -528,6 +538,8 @@ addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' || touch) r
 addEventListener('pointerdown', e => { drag.far = 0; if (drag.on || e.pointerType === 'mouse' || root.classList.contains('std') || e.target.closest('.panel,.foot,.top,.rail,dialog')) return; drag.on = true; drag.id = e.pointerId; drag.px = e.clientX; drag.raw = drag.max * Math.atanh(clamp(drag.x / drag.max, -.98, .98)); });
 addEventListener('pointermove', e => { if (!drag.on || e.pointerId !== drag.id) return; const d = e.clientX - drag.px; drag.px = e.clientX; drag.far += Math.abs(d); drag.raw += d / W * 2.4; drag.x = drag.max * Math.tanh(drag.raw / drag.max); /* stiffer the further it goes */ }, { passive: true });
 for (const t of ['pointerup', 'pointercancel', 'blur']) addEventListener(t, e => { if (drag.on && (t === 'blur' || e.pointerId === drag.id)) { drag.on = false; drag.hold = performance.now() + 1500; } });
+// iPhone: without a handler on the page itself a tap on the picture sends no click, and buttons show no pressed state
+$('main').addEventListener('click', () => {}); document.addEventListener('touchstart', () => {}, { passive: true });
 addEventListener('scroll', sync, { passive: true });
 addEventListener('resize', () => { size(); sync(); if (gl) run(true); });
 root.addEventListener('pointerleave', () => { ptr.x = ptr.y = 0; }); // the cursor left the page: face front
@@ -543,7 +555,7 @@ try {
   const queue = ['feed', 'funnel', 'team', 'tag', 'prompt', 'shield', 'wave', ...Object.keys(BARS).map(k => 'case-' + k)];
   const later = window.requestIdleCallback || (f => setTimeout(f, 60)), warm = () => { const k = queue.shift(); if (k) { cache[k] ? CHAIN.includes(k) && ranks(cache[k]) : get(k); later(warm); } };
   setTimeout(() => later(warm), 1200); for (const k of CHAIN) queue.push(k); // second pass: the order in which dots leave
-} catch (err) { console.warn(err); setView(true, true); $('.view').hidden = true; }
+} catch (err) { flat(err); }
 
 window.__site = { scene: () => scene, cpu() { advance(.001); step(.001); }, turn: () => rot[0], settle(k) { show(k || (plan ? plan.g < .5 ? plan.a : plan.b : scene), true); upload(); Object.assign(cam, pick(poseOf(scene))); rot = view(0); draw(); placeLabels(); }, stop() { running = false; }, flow: () => flow && { ...flow }, step(t, n) { for (let i = 0; i < n; i++) { advance(t); if (awake) step(t); else if (target.live) liveStep(); rot = view(t); } draw(); placeLabels(); }, shatter };
 }
