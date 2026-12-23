@@ -81,6 +81,7 @@ section{position:relative;min-height:100svh;padding:calc(var(--head) + 24px) var
 .list li{padding-left:22px;position:relative;color:var(--soft)}
 .list li::before{content:"";position:absolute;left:0;top:.62em;width:6px;height:6px;border-radius:50%;background:var(--ink)}
 .list strong{color:var(--ink);font-weight:600}
+#middle .list{gap:9px;margin-top:22px}
 .actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:24px}
 .next [data-next]{transition:transform .16s var(--out)}
 .next [data-next]:active{transform:scale(.98)}
@@ -111,11 +112,6 @@ section{position:relative;min-height:100svh;padding:calc(var(--head) + 24px) var
 .stack3{display:grid}
 
 #strengths .panel{width:min(620px,46vw)}
-.flow{margin-top:20px}
-.flow ol{list-style:none;display:flex;flex-wrap:wrap;gap:8px 0;margin:10px 0 0;padding:0}
-.flow li{position:relative;padding:7px 11px;border:1px solid var(--soft);border-radius:8px;font-size:16px;margin-right:16px;white-space:nowrap}
-.flow li:not(:last-child)::after{content:"";position:absolute;left:100%;top:50%;width:17px;height:2px;background:var(--ad)}
-.flow li:last-child{background:var(--ad);border-color:var(--ad);color:#161616;font-weight:600;margin:0}
 
 /* skills */
 #skills{align-content:start;padding-top:calc(var(--head) + 6vh)}
@@ -229,7 +225,6 @@ figcaption{margin-top:10px;color:#5b5b58;font-size:16px}
   .cases button{grid-template-columns:64px minmax(0,1fr);padding:14px 0}.cases .ico{grid-row:1/5}.cases em,.cases small+small{text-align:left}.cases .go{grid-column:2;margin-top:9px}.cases small:first-of-type{display:none}
   .hero{grid-template-columns:minmax(0,1fr)}.fig{height:250px;order:-1}.nums tr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 12px;border-bottom:1px solid #ddd;padding:12px 0}.nums.n2 tr{grid-template-columns:repeat(3,minmax(0,1fr))}.nums tr>*{width:auto!important;border:0!important;padding:0!important}.nums thead td{display:none}.nums thead th{font-size:14px;line-height:1.25}.nums tbody th{grid-column:1/-1;font-size:17px;margin-bottom:6px}.nums b{font-size:19px}.nums td:nth-last-child(2) b{font-size:21px;line-height:1.1}.nums td:last-child b{font-size:17px;line-height:1.35}
   #strengths .panel{width:auto}
-  .flow ol{flex-direction:column;align-items:flex-start;gap:16px}.flow li:not(:last-child)::after{left:22px;top:100%;width:2px;height:17px}
   #intro h1{position:relative;z-index:2;inset:auto;padding:0 var(--gut);display:block;font-size:clamp(52px,17vw,112px);padding-bottom:.14em;background:linear-gradient(transparent,var(--bg) 30%)}
   #intro h1 span{display:block}
   .foot{display:grid;grid-template-columns:minmax(0,1fr);gap:26px;padding:20px var(--gut) 72px;background:rgb(22 22 22/.985)}
@@ -242,17 +237,17 @@ figcaption{margin-top:10px;color:#5b5b58;font-size:16px}
 #labels .role.hot{color:var(--ad)}
 #labels .cap{font-size:14px}
 }
-@media (min-width:900px) and (max-height:760px){
-  body{font-size:16px}h2{font-size:38px}.lede{font-size:17px;margin-top:12px}.list{gap:7px;margin-top:16px}.skills{gap:0 32px;margin-top:22px}.fact{margin-top:20px;padding-top:16px}.tools{gap:7px;margin-top:10px}
+@media (min-width:900px) and (max-height:860px),(min-width:1700px) and (max-height:1030px){
+  body{font-size:16px}h2{font-size:38px}.lede{font-size:17px;margin-top:12px}.list,#middle .list{gap:7px;margin-top:16px}.skills{gap:0 32px;margin-top:22px}.fact{margin-top:20px;padding-top:16px}.tools{gap:7px;margin-top:10px}
   .cases button{padding:7px 12px 7px 4px}.cases b,.cases em{font-size:20px}.ico{width:50px;height:50px}.tabpanel h3{font-size:23px}.tabpanel{margin-top:16px}.tabs{margin-top:16px}#intro h1{top:110px}
 }
-@media (min-width:900px) and (max-height:700px){
+@media (min-width:900px) and (max-height:740px){
   section{padding-top:calc(var(--head) + 8px);padding-bottom:calc(var(--rail) + 12px)}
-  .tabpanel p,.tabpanel li{font-size:15px;line-height:1.4}.tabpanel{margin-top:12px}.tabpanel .list{gap:5px;margin-top:10px}
+  .tabpanel p,.tabpanel li,.panel .list li{font-size:15px;line-height:1.4}.tabpanel{margin-top:12px}.tabpanel .list{gap:5px;margin-top:10px}
   .fit{margin-top:16px}.fit>div{padding-block:9px}.mail{margin-top:16px;font-size:23px}#contact .actions{margin-top:14px}
   .cases{margin-top:14px}.cases button{padding-block:4px}#unit{margin-top:8px}
 }
-@media (min-width:900px) and (max-width:1199px){.cases b,.cases em{font-size:18px}.cases small{font-size:14px}.ico{width:46px;height:46px}.cases button{padding-block:6px;column-gap:12px}.cases b{white-space:nowrap}.skills{gap:0 24px;font-size:15px}.skills h3{font-size:17px}.fact::before{right:-24px}.tools li{gap:9px}.tools img{width:22px;height:22px}}
+@media (min-width:900px) and (max-width:1199px){.tabpanel p,.tabpanel li,.panel .list li{font-size:15px;line-height:1.4}.panel .list{gap:6px;margin-top:12px}.tabpanel{margin-top:14px}.cases b,.cases em{font-size:18px}.cases small{font-size:14px}.ico{width:46px;height:46px}.cases button{padding-block:6px;column-gap:12px}.cases b{white-space:nowrap}.skills{gap:0 24px;font-size:15px}.skills h3{font-size:17px}.fact::before{right:-24px}.tools li{gap:9px}.tools img{width:22px;height:22px}}
 .nb{white-space:nowrap}
 @media (max-width:384px){.top .btn .i:has(+*:not(.wide)){display:none}.top [data-go=cases] .i{display:none}.view>*{padding:0 9px}}
 
