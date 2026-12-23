@@ -456,9 +456,7 @@ addEventListener('hashchange', () => { const s = location.hash === '#standard'; 
 // Cases and Contact work in both views: in Standard view they lead to its own sections
 $$('[data-go]').forEach(a => a.addEventListener('click', e => { if (!root.classList.contains('std')) return; e.preventDefault(); const s = $('#s-' + a.dataset.go); s.scrollIntoView(); s.focus({ preventScroll: true }); }));
 $$('[data-open]').forEach(b => b.onclick = () => openCase(b.dataset.open));
-$('#break').disabled = calm.matches;
-$('#break').onclick = () => shatter(cam.x, cam.y + (.3 - cam.a) * cam.s);
-addEventListener('click', e => { if (drag.far > 8 || root.classList.contains('std') || e.target.closest('a,button,dialog,.panel p,.panel li,.panel h2,.panel h3,.foot p,.foot h2')) return; if (String(getSelection())) return; shatter(e.clientX / W * 2 - 1, 1 - e.clientY / H * 2); });
+addEventListener('click', e => { if (drag.far > 8 || root.classList.contains('std') || e.target.closest('a,button,dialog,.panel p,.panel li,.panel h2,.panel h3,.foot *')) return; if (String(getSelection())) return; shatter(e.clientX / W * 2 - 1, 1 - e.clientY / H * 2); });
 addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' || touch) return; ptr.x = e.clientX / W * 2 - 1; ptr.y = e.clientY / H * 2 - 1; }, { passive: true });
 // sideways swipe on the picture turns it; up and down still scrolls the page (touch-action in the css)
 addEventListener('pointerdown', e => { drag.far = 0; if (drag.on || e.pointerType === 'mouse' || root.classList.contains('std') || e.target.closest('.panel,.foot,.top,.rail,dialog')) return; drag.on = true; drag.id = e.pointerId; drag.px = e.clientX; drag.raw = drag.max * Math.atanh(clamp(drag.x / drag.max, -.98, .98)); });
