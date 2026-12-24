@@ -63,7 +63,7 @@ const ART = {
   mentor: g => { body(g, 140, 210, 1.15); body(g, 285, 245, .8); line(g, 20, [235, 92], [335, 92]); line(g, 20, [300, 58], [338, 92], [300, 126]); },
   list: g => { g.lineWidth = 24; g.beginPath(); g.roundRect(80, 50, 240, 300, 26); g.stroke(); for (const y of [130, 200, 270]) { line(g, 20, [118, y], [134, y + 16], [160, y - 16]); line(g, 20, [195, y], [282, y]); } },
   loupe: g => { ring(g, 30, 175, 170, 108); line(g, 42, [258, 255], [335, 335]); line(g, 26, [128, 172], [165, 210], [226, 138]); },
-  book: g => { g.lineWidth = 24; g.beginPath(); g.moveTo(200, 110); g.bezierCurveTo(150, 72, 90, 72, 50, 86); g.lineTo(50, 300); g.bezierCurveTo(90, 286, 150, 286, 200, 324); g.bezierCurveTo(250, 286, 310, 286, 350, 300); g.lineTo(350, 86); g.bezierCurveTo(310, 72, 250, 72, 200, 110); g.lineTo(200, 324); g.stroke(); line(g, 16, [92, 150], [156, 160]); line(g, 16, [92, 205], [156, 215]); line(g, 16, [308, 150], [244, 160]); line(g, 16, [308, 205], [244, 215]); },
+  trend: g => { line(g, 28, [50, 310], [150, 205], [225, 265], [345, 110]); line(g, 28, [250, 95], [352, 95], [352, 200]); },
   chart: g => { line(g, 22, [60, 60], [60, 335], [345, 335]); for (const [x, h] of [[125, 80], [200, 140], [275, 215]]) g.fillRect(x - 24, 312 - h, 48, h); },
   rose: (g, acc) => { // stem and leaves in the accent colour
     const ink = g.fillStyle; g.fillStyle = g.strokeStyle = acc;
@@ -90,9 +90,9 @@ const ART = {
     for (const x of [205, 605]) { g.globalCompositeOperation = 'destination-out'; disc(g, x, 545, 96); g.globalCompositeOperation = 'source-over'; g.strokeStyle = g.fillStyle = acc; ring(g, 34, x, 545, 66); disc(g, x, 545, 20); }
   }
 };
-const ROLE = [
-  { art: 'mentor', name: 'Mentoring', at: [-.62, .47, .1] }, { art: 'list', name: 'Processes', at: [.62, .47, -.1] },
-  { art: 'loupe', name: 'Quality control', at: [.72, -.24, .16] }, { art: 'book', name: 'Training', at: [0, -.62, .1] }, { art: 'chart', name: 'Insights', at: [-.72, -.24, -.1] }
+const ROLE = [ // the main work first, mentoring last
+  { art: 'loupe', name: 'Audits', at: [-.62, .47, .1] }, { art: 'list', name: 'Strategy', at: [.62, .47, -.1] },
+  { art: 'trend', name: 'Scaling', at: [.72, -.24, .16] }, { art: 'mentor', name: 'Mentoring', at: [0, -.62, .1] }, { art: 'chart', name: 'Reports', at: [-.72, -.24, -.1] }
 ];
 
 const make = {
@@ -421,7 +421,7 @@ function drawLabels(id) {
 }
 function roleLabels() {
   const tag = (t, c, at) => { const e = document.createElement('span'); e.textContent = t; e.className = c; e.at = [...at, 0]; return e; };
-  labels.replaceChildren(tag('Team Lead', 'rev', [0, -.23, 0]), ...ROLE.map(n => tag(n.name, 'role', [n.at[0], n.at[1] - .2, n.at[2]])));
+  labels.replaceChildren(tag('Senior PPC', 'rev', [0, -.23, 0]), ...ROLE.map(n => tag(n.name, 'role', [n.at[0], n.at[1] - .2, n.at[2]])));
 }
 function mark(k) { // hovering a line of text lights up its figure
   if (scene !== 'team' || flow) return; for (let i = 0; i < N; i++) if (target.id[i] < 99) target.c[i * 3 + 1] = target.id[i] === k ? 1 : 0; ROLE.forEach((_, n) => labels.children[n + 1]?.classList.toggle('hot', n === k)); awake = true;
