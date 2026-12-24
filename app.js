@@ -245,7 +245,7 @@ const POSE = {
   tag: { x: .48, y: .02, s: .92, ry: -.45, rx: .05, spin: 0, sway: .4 },
   prompt: { x: .48, y: .02, s: .92, ry: -.45, rx: .08, spin: 0, sway: .4 },
   shield: { x: .48, y: .02, s: .92, ry: -.45, rx: .05, spin: 0, sway: .4 },
-  wave: { x: 0, y: -.92, s: 1, m: [0, .5, .8], ry: 0, rx: .2, spin: 0, sway: .06, wave: 1 },
+  wave: { x: 0, y: -0.99, s: 1, m: [0, .5, .8], ry: 0, rx: .2, spin: 0, sway: .06, wave: 1 },
   case: { x: .5, y: .05, s: .92, m: [0, .53, .44], ry: -.2, rx: .16, spin: 0, sway: .22 }
 };
 

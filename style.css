@@ -127,7 +127,7 @@ section{position:relative;min-height:100vh;min-height:100svh;padding:calc(var(--
 .skills p{margin-top:8px;color:var(--soft);line-height:1.5;text-wrap:wrap}
 
 .tools{display:grid;gap:10px;margin-top:14px}
-.skills .more{margin-top:20px}
+.skills .more{margin-top:16px}.tools small{display:block;color:var(--soft);font-size:14px;line-height:1.2}
 .tools li{display:flex;align-items:center;gap:12px;line-height:1.25}
 .tools img{width:26px;height:26px;object-fit:contain;flex:none}
 .tools i{width:26px;height:26px;flex:none;display:grid;place-items:center;border-radius:7px;background:#3a3a3a;font:600 13px/1 var(--display)}
@@ -247,7 +247,7 @@ figcaption{margin-top:10px;color:#5b5b58;font-size:16px}
 @media (min-width:1700px) and (min-height:900px){.foot h2{font-size:26px}.foot p{font-size:17px;margin-top:10px}.stats{gap:12px;margin-top:20px}.stats dd{font-size:38px}.stats dt{font-size:16px}.stats div{grid-template-columns:104px 1fr}.high{font-size:16px;gap:12px;margin-top:12px}.high strong{font-size:18px}}
 @media (min-width:900px) and (max-height:740px){
   section{padding-top:calc(var(--head) + 8px);padding-bottom:calc(var(--rail) + 12px)}
-  .tabpanel p,.tabpanel li,.panel .list li{font-size:15px;line-height:1.4}.skills{margin-top:14px}.skills p{margin-top:4px;font-size:15px;line-height:1.4}.fact{margin-top:14px;padding-top:12px}.tools{gap:5px;margin-top:8px}.tabpanel{margin-top:12px}.tabpanel .list{gap:5px;margin-top:10px}
+  .tabpanel p,.tabpanel li,.panel .list li{font-size:15px;line-height:1.4}.skills{margin-top:14px}.skills p{margin-top:4px;font-size:15px;line-height:1.4}.skills .more{margin-top:9px}.fact{margin-top:11px;padding-top:10px}.tools{gap:4px;margin-top:7px}.tabpanel{margin-top:12px}.tabpanel .list{gap:5px;margin-top:10px}
   .fit{margin-top:16px}.fit>div{padding-block:9px}.mail{margin-top:16px;font-size:23px}#contact .actions{margin-top:14px}
   .cases{margin-top:10px}.cases button{padding-block:2px}.cases .go{margin-top:4px;height:30px}#unit{margin-top:6px}
 }
