@@ -127,6 +127,7 @@ section{position:relative;min-height:100vh;min-height:100svh;padding:calc(var(--
 .skills p{margin-top:8px;color:var(--soft);line-height:1.5;text-wrap:wrap}
 
 .tools{display:grid;gap:10px;margin-top:14px}
+.skills .more{margin-top:20px}
 .tools li{display:flex;align-items:center;gap:12px;line-height:1.25}
 .tools img{width:26px;height:26px;object-fit:contain;flex:none}
 .tools i{width:26px;height:26px;flex:none;display:grid;place-items:center;border-radius:7px;background:#3a3a3a;font:600 13px/1 var(--display)}
