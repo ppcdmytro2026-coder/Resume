@@ -4,6 +4,9 @@
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const N = 40000, TAU = Math.PI * 2, R = Math.random;
 const root = document.documentElement, stage = $('#stage'), labels = $('#labels');
+// links such as #case-floral (used in the CV) open that case over the list of cases
+const caseIn = h => { const id = /^#case-(\w+)$/.exec(h)?.[1]; return id && $('#case-' + id) ? id : ''; }, deep = caseIn(location.hash); if (deep) history.replaceState(null, '', '#cases');
+const atCase = id => { const s = $(root.classList.contains('std') ? '#s-cases' : '#cases'); scrollTo({ top: s.getBoundingClientRect().top + scrollY, behavior: 'instant' }); openCase(id); };
 const calm = matchMedia('(prefers-reduced-motion:reduce)');
 const narrow = matchMedia('(max-width:899px)');
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -92,7 +95,7 @@ const ART = {
 };
 const ROLE = [ // the main work first, mentoring last
   { art: 'loupe', name: 'Audits', at: [-.62, .47, .1] }, { art: 'list', name: 'Strategy', at: [.62, .47, -.1] },
-  { art: 'trend', name: 'Scaling', at: [.72, -.24, .16] }, { art: 'mentor', name: 'Mentoring', at: [0, -.62, .1] }, { art: 'chart', name: 'Reports', at: [-.72, -.24, -.1] }
+  { art: 'trend', name: 'Scaling', at: [.72, -.24, .16] }, { art: 'chart', name: 'Reports', at: [-.72, -.24, -.1] }, { art: 'mentor', name: 'Mentoring', at: [0, -.62, .1] }
 ];
 
 const make = {
@@ -512,7 +515,7 @@ function figure(cv, d) {
   };
   requestAnimationFrame(paint);
 }
-$$('#senior .list li').forEach((li, k) => { li.onpointerenter = () => mark(k); li.onpointerleave = () => mark(-1); });
+$$('#senior .list li, #senior .also').forEach((li, k) => { li.onpointerenter = () => mark(k); li.onpointerleave = () => mark(-1); });
 rows.forEach(r => { r.onpointerenter = e => e.pointerType === 'mouse' && pickCase(r.dataset.case); r.onfocus = () => pickCase(r.dataset.case); r.onclick = () => openCase(r.dataset.case); });
 rows[0].classList.add('on');
 $$('dialog').forEach(d => { d.addEventListener('close', () => { run(true); const n = d.id === 'zoom' ? 2 : 1; if (depth() >= n && (n > 1 || !$('dialog[open]'))) history.back(); }); d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-close]')) d.close(); const n = e.target.closest('[data-next]'); if (n) { // same place, so no sliding
@@ -528,7 +531,7 @@ function setView(std, keep) {
   if (std) return run(false), keep || scrollTo({ top: 0, behavior: 'instant' });
   size(); sync(); run(true); if (!keep) scrollTo({ top: $('main>' + (location.hash || '#intro'))?.offsetTop || 0, behavior: 'instant' });
 }
-addEventListener('hashchange', () => { const s = location.hash === '#standard'; if (s !== root.classList.contains('std')) setView(s); });
+addEventListener('hashchange', () => { const id = caseIn(location.hash); if (id) { history.replaceState(null, '', root.classList.contains('std') ? '#standard' : '#cases'); $$('dialog[open]').forEach(d => d.close()); return atCase(id); } const s = location.hash === '#standard'; if (s !== root.classList.contains('std')) setView(s); });
 // Cases and Contact work in both views: in Standard view they lead to its own sections
 $$('[data-go]').forEach(a => a.addEventListener('click', e => { if (!root.classList.contains('std')) return; e.preventDefault(); const s = $('#s-' + a.dataset.go); s.scrollIntoView(); s.focus({ preventScroll: true }); }));
 $$('[data-open]').forEach(b => b.onclick = () => openCase(b.dataset.open));
@@ -556,6 +559,8 @@ try {
   const later = window.requestIdleCallback || (f => setTimeout(f, 60)), warm = () => { const k = queue.shift(); if (k) { cache[k] ? CHAIN.includes(k) && ranks(cache[k]) : get(k); later(warm); } };
   setTimeout(() => later(warm), 1200); for (const k of CHAIN) queue.push(k); // second pass: the order in which dots leave
 } catch (err) { flat(err); }
+
+if (deep) atCase(deep);
 
 window.__site = { scene: () => scene, cpu() { advance(.001); step(.001); }, turn: () => rot[0], settle(k) { show(k || (plan ? plan.g < .5 ? plan.a : plan.b : scene), true); upload(); Object.assign(cam, pick(poseOf(scene))); rot = view(0); draw(); placeLabels(); }, stop() { running = false; }, flow: () => flow && { ...flow }, step(t, n) { for (let i = 0; i < n; i++) { advance(t); if (awake) step(t); else if (target.live) liveStep(); rot = view(t); } draw(); placeLabels(); }, shatter };
 }
